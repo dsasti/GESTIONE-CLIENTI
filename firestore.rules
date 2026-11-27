@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    match /business_settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /customers/{customerId} {
+      allow read: if isSignedIn() && (request.auth.uid == customerId || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == customerId;
+      allow update: if isSignedIn() && (request.auth.uid == customerId || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /point_transactions/{txId} {
+      allow read: if isSignedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /discount_vouchers/{voucherId} {
+      allow read: if isSignedIn() && (
+        isAdmin() ||
+        (resource.data.is_active == true && (resource.data.assigned_user_id == null || resource.data.assigned_user_id == request.auth.uid))
+      );
+      allow write: if isAdmin();
+    }
+
+    match /gift_cards/{cardId} {
+      allow read: if isSignedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /news_and_pushes/{newsId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /push_subscriptions/{subId} {
+      allow read, write: if isSignedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && request.resource.data.user_id == request.auth.uid;
+    }
+  }
+}
