@@ -30,8 +30,10 @@ export async function POST(request: NextRequest) {
       maxAge: 60 * 60 * 24 * 5,
     });
     return res;
-  } catch {
-    return NextResponse.json({ error: 'Token Firebase non valido.' }, { status: 401 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Errore interno sessione';
+    console.error('[/api/auth/session] error:', message);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
