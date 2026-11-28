@@ -59,7 +59,7 @@ export default function LoginPage() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ idToken }),
           });
-          router.push('/app');
+          window.location.href = '/app';
           return;
         } catch (err) {
           setError(err instanceof Error ? err.message : 'Credenziali non valide.');
@@ -92,7 +92,7 @@ export default function LoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idToken }),
       });
-      router.push('/app');
+      window.location.href = '/app';
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Errore autenticazione OAuth.');
     }
