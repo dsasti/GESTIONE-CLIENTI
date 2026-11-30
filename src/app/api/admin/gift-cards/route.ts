@@ -32,6 +32,35 @@ export async function PATCH(request: NextRequest) {
   }
 }
 
+export async function PUT(request: NextRequest) {
+  try {
+    await requireAdmin();
+    const { id, code, recipient_name, recipient_email, remaining_balance, initial_balance } =
+      await request.json();
+    const db = getAdminFirestore();
+    if (!db || !id) {
+      return NextResponse.json({ error: 'Dati non validi' }, { status: 400 });
+    }
+    const ref = db.collection(COLLECTIONS.GIFT_CARDS).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return NextResponse.json({ error: 'Gift card non trovata' }, { status: 404 });
+    }
+    const updates = {
+      code: String(code || '').trim().toUpperCase(),
+      recipient_name: String(recipient_name || '').trim(),
+      recipient_email: String(recipient_email || '').trim().toLowerCase(),
+      remaining_balance: Number(remaining_balance ?? 0),
+      initial_balance: Number(initial_balance ?? 0),
+    };
+    await ref.update(updates);
+    return NextResponse.json({ gift_card: { ...snap.data(), ...updates, id } });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Errore';
+    return NextResponse.json({ error: msg }, { status: msg === 'UNAUTHORIZED_ADMIN' ? 401 : 500 });
+  }
+}
+
 export async function DELETE(request: NextRequest) {
   try {
     await requireAdmin();

@@ -62,6 +62,15 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
   const [cAssignedUser, setCAssignedUser] = useState('');
 
   // New gift card form
+  const [gcQuery, setGcQuery] = useState('');
+  const [editingGcId, setEditingGcId] = useState<string | null>(null);
+  const [gcEditForm, setGcEditForm] = useState({
+    code: '',
+    recipient_name: '',
+    recipient_email: '',
+    remaining_balance: '',
+    initial_balance: '',
+  });
   const [gcCode, setGcCode] = useState('');
   const [gcName, setGcName] = useState('');
   const [gcEmail, setGcEmail] = useState('');
@@ -228,6 +237,33 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
     if (res.ok) {
       setGiftCards((prev) => prev.filter((g) => g.id !== id));
       showToast('ok', 'Gift Card eliminata');
+    }
+  };
+
+  const handleUpdateGiftCard = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingGcId) return;
+    const res = await fetch('/api/admin/gift-cards', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: editingGcId,
+        code: gcEditForm.code,
+        recipient_name: gcEditForm.recipient_name,
+        recipient_email: gcEditForm.recipient_email,
+        remaining_balance: Number(gcEditForm.remaining_balance),
+        initial_balance: Number(gcEditForm.initial_balance),
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setGiftCards((prev) =>
+        prev.map((g) => (g.id === editingGcId ? data.gift_card : g))
+      );
+      setEditingGcId(null);
+      showToast('ok', 'Gift Card aggiornata');
+    } else {
+      showToast('err', data.error || 'Errore aggiornamento');
     }
   };
 
@@ -833,11 +869,31 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
             </form>
 
             <div className="lg:col-span-2 space-y-3">
-              {giftCards.map((gc) => (
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <input
+                  type="text"
+                  value={gcQuery}
+                  onChange={(e) => setGcQuery(e.target.value)}
+                  placeholder="Scansiona QR / cerca codice GIFT-, nome o email..."
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"
+                />
+              </div>
+              {giftCards
+                .filter((gc) => {
+                  const q = gcQuery.toLowerCase();
+                  return (
+                    gc.code.toLowerCase().includes(q) ||
+                    gc.recipient_name.toLowerCase().includes(q) ||
+                    gc.recipient_email.toLowerCase().includes(q)
+                  );
+                })
+                .map((gc) => (
                 <div
                   key={gc.id}
-                  className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap justify-between items-center gap-4"
+                  className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3"
                 >
+                  <div className="flex flex-wrap justify-between items-center gap-4">
                   <div>
                     <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
                       {gc.code}
@@ -867,6 +923,22 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
                       Scala credito
                     </button>
                     <button
+                      onClick={() => {
+                        setEditingGcId(editingGcId === gc.id ? null : gc.id);
+                        setGcEditForm({
+                          code: gc.code,
+                          recipient_name: gc.recipient_name,
+                          recipient_email: gc.recipient_email,
+                          remaining_balance: String(gc.remaining_balance),
+                          initial_balance: String(gc.initial_balance),
+                        });
+                      }}
+                      className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"
+                      title="Modifica Gift Card"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
                       onClick={() => handleDeleteGiftCard(gc.id)}
                       className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700"
                       title="Elimina Gift Card"
@@ -874,6 +946,61 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
+                  </div>
+                  {editingGcId === gc.id && (
+                    <form
+                      onSubmit={handleUpdateGiftCard}
+                      className="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+                    >
+                      <input
+                        type="text"
+                        required
+                        placeholder="Codice"
+                        value={gcEditForm.code}
+                        onChange={(e) => setGcEditForm({ ...gcEditForm, code: e.target.value })}
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs uppercase"
+                      />
+                      <input
+                        type="text"
+                        required
+                        placeholder="Nome destinatario"
+                        value={gcEditForm.recipient_name}
+                        onChange={(e) => setGcEditForm({ ...gcEditForm, recipient_name: e.target.value })}
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
+                      />
+                      <input
+                        type="email"
+                        placeholder="Email destinatario"
+                        value={gcEditForm.recipient_email}
+                        onChange={(e) => setGcEditForm({ ...gcEditForm, recipient_email: e.target.value })}
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
+                      />
+                      <input
+                        type="number"
+                        step="0.01"
+                        required
+                        placeholder="Credito residuo (€)"
+                        value={gcEditForm.remaining_balance}
+                        onChange={(e) => setGcEditForm({ ...gcEditForm, remaining_balance: e.target.value })}
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
+                      />
+                      <div className="sm:col-span-2 flex gap-2">
+                        <button
+                          type="submit"
+                          className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold"
+                        >
+                          Salva Gift Card
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingGcId(null)}
+                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold"
+                        >
+                          Annulla
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
               ))}
             </div>
