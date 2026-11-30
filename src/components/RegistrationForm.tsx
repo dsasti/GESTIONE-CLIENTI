@@ -182,7 +182,7 @@ export default function RegistrationForm({ isEmbed = false }: RegistrationFormPr
             <button
               type="button"
               onClick={() => handleOAuth('google')}
-              className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 font-medium text-sm text-slate-700 transition"
+              className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 font-medium text-sm text-slate-700 transition"
             >
               <span>Continua con Google</span>
             </button>
@@ -219,7 +219,7 @@ export default function RegistrationForm({ isEmbed = false }: RegistrationFormPr
                     required
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="Mario"
                   />
                 </div>
@@ -230,7 +230,7 @@ export default function RegistrationForm({ isEmbed = false }: RegistrationFormPr
                     required
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="Rossi"
                   />
                 </div>
@@ -242,7 +242,7 @@ export default function RegistrationForm({ isEmbed = false }: RegistrationFormPr
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="mario.rossi@email.it"
                 />
               </div>
@@ -259,7 +259,7 @@ export default function RegistrationForm({ isEmbed = false }: RegistrationFormPr
                 required={fields.phone.required}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="+39 333 1234567"
               />
             </div>
@@ -275,7 +275,7 @@ export default function RegistrationForm({ isEmbed = false }: RegistrationFormPr
                 required={fields.birth_date.required}
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           )}
@@ -290,7 +290,7 @@ export default function RegistrationForm({ isEmbed = false }: RegistrationFormPr
                 required={fields.city.required}
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Milano"
               />
             </div>
@@ -306,7 +306,7 @@ export default function RegistrationForm({ isEmbed = false }: RegistrationFormPr
                 required={cf.required}
                 value={customData[cf.id] || ''}
                 onChange={(e) => setCustomData((prev) => ({ ...prev, [cf.id]: e.target.value }))}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           ))}
