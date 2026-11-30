@@ -139,11 +139,27 @@ export default function RegistrationForm({ isEmbed = false }: RegistrationFormPr
   return (
     <div
       ref={containerRef}
-      className={`w-full max-w-md mx-auto bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden ${
+      className={`relative w-full max-w-md mx-auto bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden ${
         isEmbed ? 'my-0' : 'my-8'
       }`}
     >
-      <div className="p-6 text-white text-center" style={{ backgroundColor: primaryColor }}>
+      {settings?.logo_url ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden z-0"
+        >
+          <img
+            src={settings.logo_url}
+            alt=""
+            style={{
+              width: `${settings.bg_logo_size ?? 260}px`,
+              opacity: (settings.bg_logo_opacity ?? 10) / 100,
+            }}
+            className="object-contain select-none"
+          />
+        </div>
+      ) : null}
+      <div className="relative z-10 p-6 text-white text-center" style={{ backgroundColor: primaryColor }}>
         {settings?.logo_url ? (
           <img
             src={settings.logo_url}
@@ -160,7 +176,7 @@ export default function RegistrationForm({ isEmbed = false }: RegistrationFormPr
         )}
       </div>
 
-      <div className="p-6 space-y-5">
+      <div className="relative z-10 p-6 space-y-5">
         {!oauthPrefilled ? (
           <div className="space-y-2.5">
             <button

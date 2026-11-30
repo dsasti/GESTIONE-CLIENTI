@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getAdminAuth } from '@/lib/firebase/admin';
+import { getAdminAuth, getAdminFirestore } from '@/lib/firebase/admin';
+import { COLLECTIONS } from '@/lib/firestore-db';
 
 export const FB_SESSION_COOKIE = 'gc_fb_session';
 
@@ -19,9 +20,14 @@ export async function POST(request: NextRequest) {
     }
 
     const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 giorni
+    const decoded = await adminAuth.verifyIdToken(idToken);
+    const db = getAdminFirestore();
+    const adminDoc = db ? await db.collection(COLLECTIONS.ADMINS).doc(decoded.uid).get() : null;
+    const isAdmin = decoded.admin === true || Boolean(adminDoc?.exists);
+
     const sessionCookie = await adminAuth.createSessionCookie(idToken, { expiresIn });
 
-    const res = NextResponse.json({ ok: true });
+    const res = NextResponse.json({ ok: true, isAdmin });
     res.cookies.set(FB_SESSION_COOKIE, sessionCookie, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -30,8 +36,10 @@ export async function POST(request: NextRequest) {
       maxAge: 60 * 60 * 24 * 5,
     });
     return res;
-  } catch {
-    return NextResponse.json({ error: 'Token Firebase non valido.' }, { status: 401 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Errore interno sessione';
+    console.error('[/api/auth/session] error:', message);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 

@@ -54,12 +54,14 @@ export default function LoginPage() {
         try {
           const cred = await signInWithEmailAndPassword(auth, email, password);
           const idToken = await cred.user.getIdToken();
-          await fetch('/api/auth/session', {
+          const sessionRes = await fetch('/api/auth/session', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ idToken }),
           });
-          router.push('/app');
+          const sessionData = await sessionRes.json();
+          const params = new URLSearchParams(window.location.search);
+          window.location.href = params.get('redirect') || (sessionData.isAdmin ? '/admin' : '/app');
           return;
         } catch (err) {
           setError(err instanceof Error ? err.message : 'Credenziali non valide.');
@@ -87,12 +89,14 @@ export default function LoginPage() {
           : new OAuthProvider('apple.com');
       const cred = await signInWithPopup(auth, provider);
       const idToken = await cred.user.getIdToken();
-      await fetch('/api/auth/session', {
+      const sessionRes = await fetch('/api/auth/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idToken }),
       });
-      router.push('/app');
+      const sessionData = await sessionRes.json();
+      const params = new URLSearchParams(window.location.search);
+      window.location.href = params.get('redirect') || (sessionData.isAdmin ? '/admin' : '/app');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Errore autenticazione OAuth.');
     }

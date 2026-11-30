@@ -22,6 +22,8 @@ export interface BusinessSettings {
   id: number;
   business_name: string;
   logo_url: string;
+  bg_logo_size?: number;
+  bg_logo_opacity?: number;
   primary_color: string;
   secondary_color: string;
   currency: string;

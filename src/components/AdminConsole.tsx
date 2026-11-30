@@ -800,16 +800,69 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Logo URL (opzionale)
+                  Logo URL o Carica Immagine
+                </label>
+                <div className="flex gap-2 items-center">
+                  <input
+                    type="text"
+                    value={settings.logo_url}
+                    onChange={(e) =>
+                      setSettings({ ...settings, logo_url: e.target.value })
+                    }
+                    placeholder="https://... oppure carica file"
+                    className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                  />
+                  <label className="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer hover:bg-slate-800 whitespace-nowrap">
+                    Carica Logo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          if (typeof reader.result === 'string') {
+                            setSettings({ ...settings, logo_url: reader.result });
+                          }
+                        };
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Grandezza Logo Sfondo ({settings.bg_logo_size ?? 260} px)
                 </label>
                 <input
-                  type="url"
-                  value={settings.logo_url}
+                  type="range"
+                  min="100"
+                  max="500"
+                  step="10"
+                  value={settings.bg_logo_size ?? 260}
                   onChange={(e) =>
-                    setSettings({ ...settings, logo_url: e.target.value })
+                    setSettings({ ...settings, bg_logo_size: Number(e.target.value) })
                   }
-                  placeholder="https://..."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                  className="w-full"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Trasparenza Logo Sfondo ({settings.bg_logo_opacity ?? 10}%)
+                </label>
+                <input
+                  type="range"
+                  min="0"
+                  max="50"
+                  step="2"
+                  value={settings.bg_logo_opacity ?? 10}
+                  onChange={(e) =>
+                    setSettings({ ...settings, bg_logo_opacity: Number(e.target.value) })
+                  }
+                  className="w-full"
                 />
               </div>
               <div>
