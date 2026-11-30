@@ -55,7 +55,11 @@ export default function ClientApp() {
       setShowIosGuide(true);
     }
 
-    fetch('/api/app/me')
+    const params = new URLSearchParams(window.location.search);
+    const previewId = params.get('previewUserId');
+    const meUrl = previewId ? `/api/app/me?previewUserId=${encodeURIComponent(previewId)}` : '/api/app/me';
+
+    fetch(meUrl)
       .then(async (r) => {
         if (r.status === 401) {
           router.push('/login');

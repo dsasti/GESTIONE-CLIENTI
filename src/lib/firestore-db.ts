@@ -344,6 +344,7 @@ export async function firestoreToggleCoupon(couponId: string): Promise<Coupon> {
 }
 
 export async function firestoreCreateGiftCard(body: {
+  code?: string;
   user_id?: string | null;
   recipient_name?: string;
   recipient_email?: string;
@@ -353,6 +354,22 @@ export async function firestoreCreateGiftCard(body: {
   const db = requireFirestore();
   const ref = db.collection(COLLECTIONS.GIFT_CARDS).doc();
   const initial = Number(body.initial_balance || 0);
+
+  let code = String(body.code || '').trim().toUpperCase();
+  if (!code) {
+    const allSnap = await db.collection(COLLECTIONS.GIFT_CARDS).get();
+    let maxNum = 0;
+    allSnap.docs.forEach((d) => {
+      const c = String((d.data() as GiftCard).code || '');
+      const m = c.match(/(\d+)$/);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n > maxNum && n < 100000) maxNum = n;
+      }
+    });
+    const nextNum = Math.max(maxNum + 1, allSnap.size + 1);
+    code = `GIFT-${String(nextNum).padStart(4, '0')}`;
+  }
 
   let matchedUserId = body.user_id || null;
   if (!matchedUserId && body.recipient_email) {
@@ -366,7 +383,7 @@ export async function firestoreCreateGiftCard(body: {
 
   const gc: GiftCard = {
     id: ref.id,
-    code: `GIFT-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`,
+    code,
     user_id: matchedUserId,
     recipient_name: String(body.recipient_name || 'Cliente'),
     recipient_email: String(body.recipient_email || ''),

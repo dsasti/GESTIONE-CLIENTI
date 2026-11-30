@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
-import { firestoreCreateGiftCard, firestoreDeductGiftCard } from '@/lib/firestore-db';
+import { getAdminFirestore } from '@/lib/firebase/admin';
+import { COLLECTIONS, firestoreCreateGiftCard, firestoreDeductGiftCard } from '@/lib/firestore-db';
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,5 +29,21 @@ export async function PATCH(request: NextRequest) {
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Errore';
     return NextResponse.json({ error: msg }, { status: msg === 'UNAUTHORIZED_ADMIN' ? 401 : 400 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    await requireAdmin();
+    const id = request.nextUrl.searchParams.get('id');
+    const db = getAdminFirestore();
+    if (!db || !id) {
+      return NextResponse.json({ error: 'ID mancante' }, { status: 400 });
+    }
+    await db.collection(COLLECTIONS.GIFT_CARDS).doc(id).delete();
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Errore';
+    return NextResponse.json({ error: msg }, { status: msg === 'UNAUTHORIZED_ADMIN' ? 401 : 500 });
   }
 }

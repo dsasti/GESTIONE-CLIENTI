@@ -24,6 +24,9 @@ import {
   AlertCircle,
   Menu,
   X,
+  Eye,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 
 type Tab = 'customers' | 'coupons' | 'giftcards' | 'news' | 'settings';
@@ -59,10 +62,21 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
   const [cAssignedUser, setCAssignedUser] = useState('');
 
   // New gift card form
+  const [gcCode, setGcCode] = useState('');
   const [gcName, setGcName] = useState('');
   const [gcEmail, setGcEmail] = useState('');
   const [gcBalance, setGcBalance] = useState('50');
   const [deductMap, setDeductMap] = useState<Record<string, string>>({});
+
+  // Edit customer inline
+  const [editingCustomer, setEditingCustomer] = useState(false);
+  const [editForm, setEditForm] = useState({
+    first_name: '',
+    last_name: '',
+    email: '',
+    phone: '',
+    city: '',
+  });
 
   // News form
   const [nTitle, setNTitle] = useState('');
@@ -190,6 +204,7 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        code: gcCode || undefined,
         recipient_name: gcName,
         recipient_email: gcEmail,
         initial_balance: Number(gcBalance),
@@ -198,9 +213,55 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
     const data = await res.json();
     if (res.ok) {
       setGiftCards((prev) => [data.gift_card, ...prev]);
+      setGcCode('');
       setGcName('');
       setGcEmail('');
       showToast('ok', `Gift Card ${data.gift_card.code} emessa`);
+    }
+  };
+
+  const handleDeleteGiftCard = async (id: string) => {
+    if (!confirm('Eliminare definitivamente questa Gift Card?')) return;
+    const res = await fetch(`/api/admin/gift-cards?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (res.ok) {
+      setGiftCards((prev) => prev.filter((g) => g.id !== id));
+      showToast('ok', 'Gift Card eliminata');
+    }
+  };
+
+  const handleUpdateCustomer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCustomer) return;
+    const res = await fetch('/api/admin/customers', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: selectedCustomer.id, ...editForm }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setCustomers((prev) =>
+        prev.map((c) => (c.id === selectedCustomer.id ? data.customer : c))
+      );
+      setSelectedCustomer(data.customer);
+      setEditingCustomer(false);
+      showToast('ok', 'Dati cliente aggiornati');
+    } else {
+      showToast('err', data.error || 'Errore aggiornamento');
+    }
+  };
+
+  const handleDeleteCustomer = async (id: string) => {
+    if (!confirm('Eliminare definitivamente questo cliente?')) return;
+    const res = await fetch(`/api/admin/customers?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (res.ok) {
+      const remaining = customers.filter((c) => c.id !== id);
+      setCustomers(remaining);
+      setSelectedCustomer(remaining[0] || null);
+      showToast('ok', 'Cliente eliminato');
     }
   };
 
@@ -400,6 +461,42 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
                       <p className="text-sm text-slate-500">
                         {selectedCustomer.email} {selectedCustomer.phone ? `• ${selectedCustomer.phone}` : ''}
                       </p>
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
+                        <a
+                          href={`/app?previewUserId=${selectedCustomer.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          Vedi come cliente
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditForm({
+                              first_name: selectedCustomer.first_name,
+                              last_name: selectedCustomer.last_name,
+                              email: selectedCustomer.email,
+                              phone: selectedCustomer.phone || '',
+                              city: selectedCustomer.city || '',
+                            });
+                            setEditingCustomer((v) => !v);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Modifica
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCustomer(selectedCustomer.id)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold transition"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Elimina
+                        </button>
+                      </div>
                     </div>
                     <div className="text-right">
                       <p className="text-xs text-slate-500 uppercase">Saldo Attuale</p>
@@ -408,6 +505,70 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
                       </p>
                     </div>
                   </div>
+
+                  {editingCustomer && (
+                    <form
+                      onSubmit={handleUpdateCustomer}
+                      className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
+                    >
+                      <p className="text-xs font-bold text-slate-700 uppercase">Modifica Dati Cliente</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input
+                          type="text"
+                          required
+                          placeholder="Nome"
+                          value={editForm.first_name}
+                          onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm"
+                        />
+                        <input
+                          type="text"
+                          required
+                          placeholder="Cognome"
+                          value={editForm.last_name}
+                          onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm"
+                        />
+                        <input
+                          type="email"
+                          required
+                          placeholder="Email"
+                          value={editForm.email}
+                          onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Telefono"
+                          value={editForm.phone}
+                          onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Città"
+                          value={editForm.city}
+                          onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm"
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="submit"
+                          className="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold"
+                        >
+                          Salva Modifiche
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingCustomer(false)}
+                          className="px-4 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold"
+                        >
+                          Annulla
+                        </button>
+                      </div>
+                    </form>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
                     <div>
@@ -627,6 +788,18 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
               className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit"
             >
               <h2 className="font-bold text-lg text-slate-900">Emetti Gift Card</h2>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Numero / Codice Gift (vuoto = progressivo automatico)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Es. GIFT-0001"
+                  value={gcCode}
+                  onChange={(e) => setGcCode(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm uppercase"
+                />
+              </div>
               <input
                 type="text"
                 required
@@ -692,6 +865,13 @@ export default function AdminConsole({ adminName }: { adminName: string }) {
                       className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium"
                     >
                       Scala credito
+                    </button>
+                    <button
+                      onClick={() => handleDeleteGiftCard(gc.id)}
+                      className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700"
+                      title="Elimina Gift Card"
+                    >
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
